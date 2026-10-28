@@ -16,10 +16,10 @@
 
 ## Training
 
-- Wall-clock time per run: 3.1 min (10,673 environment steps per second)
+- Wall-clock time per run: 2.8 min (11,997 environment steps per second)
 - Hardware: Windows-11-10.0.26200-SP0
 - Build: robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release
-- Commit: 0f7758e (with uncommitted changes)
-- Date: 2026-09-18
+- Commit: 42e2a33
+- Date: 2026-10-29
 
 Reproduce with `python scripts/train.py --seed <n> --name ppo-s<n>` followed by `python scripts/collect_results.py --runs ppo-s0 ppo-s1 ppo-s2`.

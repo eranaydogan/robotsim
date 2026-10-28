@@ -1,5 +1,7 @@
 # robotsim — Project Plan
 
+**Implementation status:** Phases 0–3 are complete; Phases 4–7 are planned. Phase 0–3 checklists below reflect the implemented system, including documented design changes from the initial plan. See Section 15 for milestone status.
+
 **A C++ mobile robot navigation environment with a Gymnasium-compatible interface**
 
 Platform: **Windows 10/11 x64 + MSVC (Visual Studio 2022)**
@@ -243,15 +245,15 @@ robotsim/
 
 ### 0.1 Tasks
 
-- [ ] Git repository and directory layout
-- [ ] Virtual environment with Python 3.12 (`py -3.12 -m venv .venv`)
-- [ ] Python packages: pybind11, scikit-build-core, cmake, numpy, pytest; torch (CPU wheel), gymnasium, stable-baselines3, tensorboard, matplotlib, pillow
-- [ ] `CMakeLists.txt`: `robotsim_core` static library, `_robotsim` pybind11 module, doctest target behind `BUILD_TESTING`
-- [ ] `pyproject.toml` using the scikit-build-core backend
-- [ ] MSVC flags from section 3.2
-- [ ] Example function: `int add(int, int)` in C++, exposed as `robotsim.add`
-- [ ] One doctest and one pytest example
-- [ ] Optional: GitHub Actions build and test on `windows-latest`
+- [x] Git repository and directory layout
+- [x] Virtual environment with Python 3.12 (`py -3.12 -m venv .venv`)
+- [x] Python packages: pybind11, scikit-build-core, cmake, numpy, pytest; torch (CPU wheel), gymnasium, stable-baselines3, tensorboard, matplotlib, pillow
+- [x] `CMakeLists.txt`: `robotsim_core` static library, `_robotsim` pybind11 module, doctest target behind `BUILD_TESTING`
+- [x] `pyproject.toml` using the scikit-build-core backend
+- [x] MSVC flags from section 3.2
+- [x] Temporary C++→Python smoke-test function implemented in Phase 0 and intentionally removed in Phase 1
+- [x] One doctest and one pytest example
+- [x] Optional: GitHub Actions build and test on `windows-latest`
 
 ### 0.2 Commands (x64 MSVC environment)
 
@@ -267,11 +269,11 @@ pytest -q
 
 ### 0.3 Success criteria
 
-- [ ] `pip install -e . --no-build-isolation` succeeds in a clean venv
-- [ ] `python -c "import robotsim; print(robotsim.add(2, 3))"` prints `5`
-- [ ] `ctest -C Release` and `pytest` both pass
-- [ ] A change to the C++ code is visible in Python after rebuilding
-- [ ] The build produces zero warnings at `/W4`
+- [x] `pip install -e . --no-build-isolation` succeeds in a clean venv
+- [x] Current Python-extension smoke test: `python -c "import robotsim; print(robotsim.build_info())"` succeeds
+- [x] `ctest -C Release` and `pytest` both pass
+- [x] A change to the C++ code is visible in Python after rebuilding
+- [x] The build produces zero warnings at `/W4`
 
 ---
 
@@ -313,16 +315,16 @@ public:
 
 ### 1.2 Tasks
 
-- [ ] `geometry`: `Vec2`, `AABB`, `wrap_angle`, circle–AABB closest point, ray–AABB intersection (slab method)
-- [ ] `rng`: portable RNG and `uniform(a, b)`
-- [ ] `World`: fixed map, boundary walls as AABBs
-- [ ] Kinematics: `x += v cosθ dt`, `y += v sinθ dt`, `θ += ω dt`, then wrap
-- [ ] Velocity clamping
-- [ ] Collision checking (section 3.7)
-- [ ] Raycast LiDAR: slab test per beam against all obstacles, smallest positive t, clamped to range
-- [ ] `reset(seed)`: rejection sampling so the robot and goal are at least `r + margin` from obstacles and at least 2 m apart
-- [ ] Reward v1 and termination logic
-- [ ] Micro-benchmark for `step` + `write_observation`
+- [x] `geometry`: `Vec2`, `AABB`, `wrap_angle`, circle–AABB closest point, ray–AABB intersection (slab method)
+- [x] `rng`: portable RNG and `uniform(a, b)`
+- [x] `World`: fixed map, boundary walls as AABBs
+- [x] Exact unicycle integration for constant linear/angular velocity, with angle wrapping (supersedes initial Euler plan)
+- [x] Velocity clamping
+- [x] Collision checking (section 3.7)
+- [x] Raycast LiDAR: slab test per beam against all obstacles, smallest positive t, clamped to range
+- [x] `reset(seed)`: rejection sampling so the robot and goal are at least `r + margin` from obstacles and at least 2 m apart
+- [x] Reward v1 and termination logic
+- [x] Micro-benchmark for `step` + `write_observation`
 
 ### 1.3 Tests
 
@@ -341,12 +343,12 @@ public:
 
 ### 1.4 Success criteria
 
-- [ ] Kinematics tests match analytic solutions within **1e-5** (float32) or 1e-9 (double)
-- [ ] All raycast and collision tests pass, including edge cases
-- [ ] All 10,000 resets are valid
-- [ ] Determinism test passes bit for bit
-- [ ] Single thread, Release: **≥ 100,000 steps/s** (step + observation, 36 beams, ~12 obstacles)
-- [ ] Measured speed and hardware recorded in `docs/results/phase1_speed.md`
+- [x] Kinematics tests match analytic solutions within **1e-5** (float32) or 1e-9 (double)
+- [x] All raycast and collision tests pass, including edge cases
+- [x] All 10,000 resets are valid
+- [x] Determinism test passes bit for bit
+- [x] Single thread, Release: **≥ 100,000 steps/s** (step + observation, 36 beams, ~12 obstacles)
+- [x] Measured speed and hardware recorded in `docs/results/phase1_speed.md`
 
 ---
 
@@ -357,16 +359,16 @@ public:
 
 ### 2.1 Tasks
 
-- [ ] pybind11 bindings for `World`, `Config`, `StepResult`; observation as `py::array_t<float>`
-- [ ] `config.py`: dataclass converting to the C++ `Config`
-- [ ] `RobotNavEnv(gymnasium.Env)`
-  - [ ] `observation_space`, `action_space` (section 3.5)
-  - [ ] `reset(seed=None, options=None)` following Gymnasium seeding rules; C++ seed derived from `self.np_random`
-  - [ ] `step(action)`: scaling, C++ call, returns `(obs, reward, terminated, truncated, info)`
-  - [ ] `info`: `is_success`, `collision`
-  - [ ] `render()` with `render_mode="rgb_array"` (matplotlib top-down view)
-- [ ] `gymnasium.register(id="RobotNav-v0", ...)`
-- [ ] Python-side speed measurement
+- [x] pybind11 bindings for `World`, `Config`, `StepResult`; observation as `py::array_t<float>`
+- [x] Expose the single C++ `Config` source of truth directly through pybind11 (see D-009; no duplicated Python dataclass)
+- [x] `RobotNavEnv(gymnasium.Env)`
+  - [x] `observation_space`, `action_space` (section 3.5)
+  - [x] `reset(seed=None, options=None)` following Gymnasium seeding rules; C++ seed derived from `self.np_random`
+  - [x] `step(action)`: scaling, C++ call, returns `(obs, reward, terminated, truncated, info)`
+  - [x] `info`: `is_success`, `collision`
+  - [x] `render()` with `render_mode="rgb_array"` (matplotlib top-down view)
+- [x] `gymnasium.register(id="RobotNav-v0", ...)`
+- [x] Python-side speed measurement
 
 ### 2.2 Tests (pytest)
 
@@ -378,11 +380,11 @@ public:
 
 ### 2.3 Success criteria
 
-- [ ] `gymnasium.utils.env_checker.check_env(env)` passes **without warnings**
-- [ ] 100,000 random steps complete without crashes, NaN or out-of-bounds observations
-- [ ] Single-environment steps/s from Python measured and compared to raw C++ speed (wrapper overhead documented)
-- [ ] Seed reproducibility verified from Python
-- [ ] A rendered frame saved under `docs/results/`
+- [x] `gymnasium.utils.env_checker.check_env(env)` passes **without warnings**
+- [x] 100,000 random steps complete without crashes, NaN or out-of-bounds observations
+- [x] Single-environment steps/s from Python measured and compared to raw C++ speed (wrapper overhead documented)
+- [x] Seed reproducibility verified from Python
+- [x] A rendered frame saved under `docs/results/`
 
 **Expectation:** single-environment speed from Python will be far below raw C++ speed (binding call, NumPy allocation, Python logic). This is normal and motivates Phase 4.
 
@@ -395,18 +397,18 @@ public:
 
 ### 3.1 Tasks
 
-- [ ] `baselines.py`
-  - [ ] Random policy
-  - [ ] Rule-based policy: turn toward the goal; turn toward the open side if front LiDAR beams are below a threshold
-- [ ] `train.py`
-  - [ ] SB3 PPO, `MlpPolicy`, `DummyVecEnv` with 8 environments
-  - [ ] `VecNormalize` decision (reward normalization optional) recorded in DECISIONS
-  - [ ] TensorBoard logging, periodic evaluation via `EvalCallback`
-  - [ ] Fixed and logged `torch.set_num_threads()`
-  - [ ] Training seed, config and git commit hash written to the output folder
-- [ ] `evaluate.py`: 1000 episodes on a seed range not used in training; success, collision, timeout rate, mean episode length
-- [ ] Repeat with 3 training seeds
-- [ ] README v1
+- [x] `baselines.py`
+  - [x] Random policy
+  - [x] Rule-based policy: turn toward the goal; turn toward the open side if front LiDAR beams are below a threshold
+- [x] `train.py`
+  - [x] SB3 PPO, `MlpPolicy`, `DummyVecEnv` with 8 environments
+  - [x] Use the core’s normalized observation vector directly; no `VecNormalize` wrapper in the completed Phase 3 implementation
+  - [x] TensorBoard logging, periodic evaluation via `EvalCallback`
+  - [x] Fixed and logged `torch.set_num_threads()`
+  - [x] Training seed, config and git commit hash written to the output folder
+- [x] `evaluate.py`: 1000 episodes on a seed range not used in training; success, collision, timeout rate, mean episode length
+- [x] Repeat with 3 training seeds
+- [x] Phase 3 README documenting implemented system, measured results, and known failure cases
 
 Windows note: all executable code in training scripts must be inside `if __name__ == "__main__":`. Multiprocessing on Windows uses `spawn`, and without this guard the script re-executes itself.
 
@@ -421,13 +423,13 @@ Windows note: all executable code in training scripts must be inside `if __name_
 
 ### 3.3 Success criteria
 
-- [ ] Fixed map, random start/goal, 1000 evaluation episodes: **success ≥ 80%, collision ≤ 10%**
-- [ ] Mean ± standard deviation reported over 3 training seeds
-- [ ] Comparison table against random and rule-based policies
-- [ ] PPO beats the rule-based controller on success or collision rate; if not, the result and interpretation are in the README
-- [ ] Wall-clock training time, step count and hardware in the README
-- [ ] Learning curve plot (3 seeds, shaded range) in the README
-- [ ] Static image of an evaluation episode in the README
+- [x] Fixed map, random start/goal, 1000 evaluation episodes: **success ≥ 80%, collision ≤ 10%**
+- [x] Mean ± standard deviation reported over 3 training seeds
+- [x] Comparison table against random and rule-based policies
+- [x] PPO beats the rule-based controller on success or collision rate; if not, the result and interpretation are in the README
+- [x] Wall-clock training time, step count and hardware in the README
+- [x] Learning curve plot (3 seeds, shaded range) in the README
+- [x] Static image of an evaluation episode in the README
 
 ---
 

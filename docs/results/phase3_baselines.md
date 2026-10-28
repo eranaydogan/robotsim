@@ -13,7 +13,7 @@
 - random: 50 steps on successful episodes, evaluated in 0.3 s
 - rule-based: 176 steps on successful episodes, evaluated in 3.5 s
 
-- Commit: dbd996a (with uncommitted changes)
-- Date: 2026-09-18
+- Commit: 42e2a33
+- Date: 2026-10-29
 
 Reproduce with `python scripts/evaluate_baselines.py`.
