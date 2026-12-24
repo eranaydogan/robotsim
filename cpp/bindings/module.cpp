@@ -2,7 +2,10 @@
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <stdexcept>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -11,6 +14,7 @@
 #include "robotsim/config.hpp"
 #include "robotsim/geometry.hpp"
 #include "robotsim/platform.hpp"
+#include "robotsim/vec_world.hpp"
 #include "robotsim/world.hpp"
 
 namespace py = pybind11;
@@ -48,6 +52,51 @@ py::array_t<double> lidar_array(const robotsim::World& world) {
     py::array_t<double> ranges(static_cast<py::ssize_t>(world.config().lidar_beams));
     world.scan_lidar(ranges.mutable_data());
     return ranges;
+}
+
+// Read-only NumPy view of a VecWorld buffer. The view keeps the VecWorld alive.
+template <typename T>
+py::array buffer_view(const py::object& owner, const T* data, std::vector<py::ssize_t> shape) {
+    py::array_t<T> view(std::move(shape), data, owner);
+    view.attr("setflags")(py::arg("write") = false);
+    return view;
+}
+
+// The flags are stored as bytes that are 0 or 1, which is NumPy's bool layout.
+py::array flag_view(const py::object& owner, const std::uint8_t* data, std::size_t n) {
+    static_assert(sizeof(bool) == 1, "flag views need one-byte bools");
+    return buffer_view(owner, reinterpret_cast<const bool*>(data),
+                       {static_cast<py::ssize_t>(n)});
+}
+
+// Defines a property that returns a view of one of the flag buffers.
+template <const std::uint8_t* (robotsim::VecWorld::*Getter)() const>
+py::array flags(const py::object& self) {
+    const auto& vec = self.cast<const robotsim::VecWorld&>();
+    return flag_view(self, (vec.*Getter)(), vec.num_envs());
+}
+
+// The same for the two observation buffers.
+template <const float* (robotsim::VecWorld::*Getter)() const>
+py::array observation_rows(const py::object& self) {
+    const auto& vec = self.cast<const robotsim::VecWorld&>();
+    return buffer_view(self, (vec.*Getter)(),
+                       {static_cast<py::ssize_t>(vec.num_envs()),
+                        static_cast<py::ssize_t>(vec.observation_size())});
+}
+
+using ActionArray = py::array_t<float, py::array::c_style | py::array::forcecast>;
+
+void step_vec_world(robotsim::VecWorld& vec, const ActionArray& actions) {
+    if (actions.ndim() != 2 || static_cast<std::size_t>(actions.shape(0)) != vec.num_envs() ||
+        static_cast<std::size_t>(actions.shape(1)) != robotsim::VecWorld::kActionSize) {
+        throw std::invalid_argument("robotsim::VecWorld::step: expected actions of shape (" +
+                                    std::to_string(vec.num_envs()) + ", 2)");
+    }
+    const float* data = actions.data();
+    // Other Python threads may run meanwhile; nothing below touches Python.
+    const py::gil_scoped_release release;
+    vec.step(data);
 }
 
 }  // namespace
@@ -138,4 +187,39 @@ PYBIND11_MODULE(_robotsim, m) {
             }
             return boxes;
         });
+
+    using robotsim::VecWorld;
+    py::class_<VecWorld>(m, "VecWorld",
+                         "Several navigation environments stepped by a single call.\n\n"
+                         "The array properties are read-only views of memory that every call "
+                         "to step() or reset() overwrites. Copy what has to outlive the next "
+                         "call. An object must not be used from two threads at once.")
+        .def(py::init<const robotsim::Config&, std::size_t, std::size_t>(), py::arg("config"),
+             py::arg("num_envs"), py::arg("num_threads") = 1)
+        .def("reset", py::overload_cast<>(&VecWorld::reset),
+             "Starts new episodes, continuing the random streams.")
+        .def("reset", py::overload_cast<std::uint64_t>(&VecWorld::reset), py::arg("seed"),
+             "Starts new episodes; the environment seeds are derived from one base seed.")
+        .def("reset", py::overload_cast<const std::vector<std::uint64_t>&>(&VecWorld::reset),
+             py::arg("seeds"), "Starts new episodes with one seed per environment.")
+        .def("step", &step_vec_world, py::arg("actions"),
+             "Advances all environments by one time step. Actions have shape "
+             "(num_envs, 2) and are in [-1, 1]. Finished environments are reset.")
+        .def_property_readonly("num_envs", &VecWorld::num_envs)
+        .def_property_readonly("num_threads", &VecWorld::num_threads)
+        .def_property_readonly("observation_size", &VecWorld::observation_size)
+        .def_property_readonly("observations", &observation_rows<&VecWorld::observations>)
+        .def_property_readonly("final_observations",
+                               &observation_rows<&VecWorld::final_observations>,
+                               "Row i is only meaningful if environment i just finished.")
+        .def_property_readonly("rewards",
+                               [](const py::object& self) {
+                                   const auto& vec = self.cast<const VecWorld&>();
+                                   return buffer_view(self, vec.rewards(),
+                                                      {static_cast<py::ssize_t>(vec.num_envs())});
+                               })
+        .def_property_readonly("terminated", &flags<&VecWorld::terminated>)
+        .def_property_readonly("truncated", &flags<&VecWorld::truncated>)
+        .def_property_readonly("success", &flags<&VecWorld::success>)
+        .def_property_readonly("collision", &flags<&VecWorld::collision>);
 }

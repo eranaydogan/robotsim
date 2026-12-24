@@ -36,6 +36,19 @@ void VecWorld::reset(const std::vector<std::uint64_t>& seeds) {
     }
     for (std::size_t i = 0; i < worlds_.size(); ++i) {
         worlds_[i].reset(seeds[i]);
+    }
+    begin_episodes();
+}
+
+void VecWorld::reset() {
+    for (World& world : worlds_) {
+        world.reset();
+    }
+    begin_episodes();
+}
+
+void VecWorld::begin_episodes() {
+    for (std::size_t i = 0; i < worlds_.size(); ++i) {
         worlds_[i].write_observation(obs_.data() + i * obs_size_);
     }
     std::fill(final_obs_.begin(), final_obs_.end(), 0.0f);

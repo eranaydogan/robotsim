@@ -43,6 +43,9 @@ public:
     // Same, with one seed per environment derived from a single base seed.
     void reset(std::uint64_t base_seed);
 
+    // Same, but every environment continues its own random stream.
+    void reset();
+
     // Advances every environment by one time step. `actions` holds
     // num_envs() x kActionSize values in [-1, 1], row by row:
     //   actions[2 * i]      linear velocity, mapped to [0, v_max]
@@ -69,6 +72,10 @@ public:
     const std::uint8_t* collision() const { return collision_.data(); }
 
 private:
+    // Writes the first observation of every environment and clears the results
+    // of the last step.
+    void begin_episodes();
+
     // Steps environments [begin, end). Touches only their worlds and rows.
     void step_range(const float* actions, std::size_t begin, std::size_t end);
 

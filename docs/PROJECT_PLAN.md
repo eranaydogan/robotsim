@@ -457,14 +457,14 @@ Python: np.ndarray views (zero-copy)
 
 ### 4.2 Tasks
 
-- [ ] `ThreadPool` based on `std::thread`; threads created once
+- [x] `ThreadPool` based on `std::thread`; threads created once
   - OpenMP is not used: MSVC's default `/openmp` support is limited to OpenMP 2.0
-- [ ] `VecWorld(N, cfg, n_threads)`: N `World` instances, shared buffers
-- [ ] `step(actions)`: each environment writes only its own row (chunked dispatch to reduce false sharing)
-- [ ] Auto-reset: finished environments are reset in the same step; the final observation is copied to `final_obs_buf`
-- [ ] pybind11: `py::gil_scoped_release` during `step`
-- [ ] Zero-copy: buffers returned as `py::array_t` with `VecWorld` as the owning base object
-- [ ] `vec_env.py`: SB3 `VecEnv` subclass
+- [x] `VecWorld(cfg, N, n_threads)`: N `World` instances, shared buffers
+- [x] `step(actions)`: each environment writes only its own row (chunked dispatch to reduce false sharing)
+- [x] Auto-reset: finished environments are reset in the same step; the final observation is written to a separate buffer
+- [x] pybind11: `py::gil_scoped_release` during `step`
+- [x] Zero-copy: buffers returned as `py::array_t` with `VecWorld` as the owning base object
+- [x] `vec_env.py`: SB3 `VecEnv` subclass
   - `terminal_observation` and `TimeLimit.truncated` in `infos`
   - `dones = terminated | truncated`
 - [ ] `benchmark.py`: methods × N ∈ {1, 4, 8, 16, 64}, warm-up then measure, 5 repetitions, median
@@ -472,8 +472,8 @@ Python: np.ndarray views (zero-copy)
 
 ### 4.3 Caveat on zero-copy buffers
 
-The same buffer is overwritten every step. Python code that stores observations by reference will see corrupted values. SB3's rollout buffer copies values, so it is safe, but:
-- `vec_env.py` exposes a `copy_obs` option (default: off)
+The same buffer is overwritten every step. Python code that stores observations by reference will see corrupted values. SB3 is affected as well: its rollout buffer does copy, but only *after* the next `step()` (see D-015). Therefore:
+- `vec_env.py` exposes a `copy_obs` option (default: on)
 - Copying and zero-copy speeds are benchmarked separately
 
 ### 4.4 Benchmark matrix
@@ -495,8 +495,8 @@ Measurement conditions:
 
 ### 4.5 Success criteria
 
-- [ ] **Correctness:** every environment in the native VecEnv produces the same trajectory as a single `World` with the same seed, including auto-reset (tested)
-- [ ] Results do not change with thread count (determinism test for T=1 and T=8)
+- [x] **Correctness:** every environment in the native VecEnv produces the same trajectory as a single `World` with the same seed, including auto-reset (tested)
+- [x] Results do not change with thread count (determinism test for T=1 and T=8)
 - [ ] At N=8, native is **≥ 5× faster** than `SubprocVecEnv` (initial target)
 - [ ] Thread scaling plot and parallel efficiency (`speed_T / (T × speed_1)`) in the README
 - [ ] **End-to-end impact:** total wall-clock time of the same PPO run with `DummyVecEnv` vs native; environment throughput and overall training throughput reported separately

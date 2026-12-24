@@ -18,6 +18,19 @@ _ACTION_LOW = -1.0
 _ACTION_HIGH = 1.0
 
 
+def make_spaces(config: Config) -> tuple[spaces.Box, spaces.Box]:
+    """Observation and action space of a single environment."""
+    # LiDAR and distance are in [0, 1]; the bearing components are in [-1, 1].
+    size = config.lidar_beams + 4
+    low = np.zeros(size, dtype=_DTYPE)
+    high = np.ones(size, dtype=_DTYPE)
+    low[config.lidar_beams + 1 : config.lidar_beams + 3] = -1.0
+    return (
+        spaces.Box(low=low, high=high, dtype=_DTYPE),
+        spaces.Box(low=_ACTION_LOW, high=_ACTION_HIGH, shape=(2,), dtype=_DTYPE),
+    )
+
+
 class RobotNavEnv(gym.Env):
     """Differential-drive robot navigating to a goal without collisions.
 
@@ -41,21 +54,12 @@ class RobotNavEnv(gym.Env):
     def __init__(self, config: Config | None = None, render_mode: str | None = None) -> None:
         super().__init__()
         self._world = World(config if config is not None else Config())
-        cfg = self._world.config
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(f"unsupported render mode: {render_mode!r}")
         self.render_mode = render_mode
         self._renderer: Any = None
 
-        size = self._world.observation_size
-        # LiDAR and distance are in [0, 1]; the bearing components are in [-1, 1].
-        obs_low = np.zeros(size, dtype=_DTYPE)
-        obs_high = np.ones(size, dtype=_DTYPE)
-        obs_low[cfg.lidar_beams + 1 : cfg.lidar_beams + 3] = -1.0
-        self.observation_space = spaces.Box(low=obs_low, high=obs_high, dtype=_DTYPE)
-        self.action_space = spaces.Box(
-            low=_ACTION_LOW, high=_ACTION_HIGH, shape=(2,), dtype=_DTYPE
-        )
+        self.observation_space, self.action_space = make_spaces(self._world.config)
 
     @property
     def world(self) -> World:

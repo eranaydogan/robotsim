@@ -27,6 +27,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install scikit-build-core pybind11 cmake numpy gymnasium pytest matplotlib
+          python -m pip install stable-baselines3
 
       - name: Configure C++ tests and benchmarks
         run: cmake -S . -B build/tests -DBUILD_TESTING=ON -DROBOTSIM_BUILD_BENCHMARKS=ON -DROBOTSIM_WARNINGS_AS_ERRORS=ON

@@ -171,3 +171,13 @@ Each entry records a decision, its context and consequences.
 - An exception inside a worker is carried to the caller; the pool stays usable.
 
 **Consequences:** Every step is as slow as its slowest block, which matters on CPUs that mix fast and slow cores. Missing memory ordering is not detected by the regular tests on x86, only by ThreadSanitizer, which MSVC does not provide; changes to the pool should be checked with GCC or Clang on Linux.
+
+---
+
+## D-015: The SB3 environment copies observations by default
+
+**Context:** `VecWorld` exposes its buffers to NumPy without copying. The project plan assumed that this is safe with Stable-Baselines3 because its rollout buffer copies what it stores. However, `collect_rollouts` keeps a reference to the last observation, calls `env.step()`, and only then adds that observation to the rollout buffer. With a shared buffer it would store the *next* observation next to the current action, and training would run on wrong data without any error. A single 400,000-step PPO run confirmed this: 4.7% success with shared buffers against 70.0% with copies.
+
+**Decision:** `RobotVecEnv` returns copies of the observations unless `copy_obs=False` is passed. The views exposed by `VecWorld` itself are read-only.
+
+**Consequences:** One small copy per step. `copy_obs=False` is meant for benchmarks and for code that finishes with an observation before the next step.

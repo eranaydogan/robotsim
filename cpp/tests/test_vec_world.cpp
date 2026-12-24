@@ -211,6 +211,27 @@ TEST_CASE("VecWorld base seed") {
     CHECK(shared == 0);
 }
 
+TEST_CASE("VecWorld reset without a seed continues the random streams") {
+    const Config cfg;
+    const std::size_t n = 3;
+    const std::vector<std::uint64_t> seeds = make_seeds(n);
+    VecWorld vec(cfg, n);
+    vec.reset(seeds);
+    vec.step(std::vector<float>(n * VecWorld::kActionSize, 0.5f).data());
+    vec.reset();
+
+    const std::size_t size = vec.observation_size();
+    for (std::size_t i = 0; i < n; ++i) {
+        CAPTURE(i);
+        World world(cfg);
+        world.reset(seeds[i]);
+        world.reset();
+        CHECK(same_bits(vec.observations() + i * size, world.observation().data(), size));
+        CHECK(vec.world(i).step_count() == 0);
+        CHECK(vec.rewards()[i] == 0.0f);
+    }
+}
+
 TEST_CASE("VecWorld rejects bad input without stepping") {
     const Config cfg;
     const std::size_t n = 3;
