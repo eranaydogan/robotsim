@@ -1,0 +1,382 @@
+{
+  "repetitions": [
+    {
+      "label": "first run",
+      "runs": [
+        {
+          "seed": 0,
+          "policy_sha256": "90f3c14b8594dd183ecc9072aa633af7119ccf37e10f9d42d083a40d80426291",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 0,
+              "envs": 8,
+              "name": "ppo-s0",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "0f7758e (with uncommitted changes)",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-09-18 14:18:46",
+            "train_seconds": 186.6,
+            "steps_per_second": 10717.5,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.891,
+              "collision_rate": 0.057,
+              "timeout_rate": 0.052,
+              "mean_return": 12.441983845905225,
+              "mean_length": 93.464
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "policy_sha256": "bd9d8529af55def628cfafa9c6734b7156582333ed2ce3ed5bcb52ee3bf93711",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 1,
+              "envs": 8,
+              "name": "ppo-s1",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "0f7758e (with uncommitted changes)",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-09-18 14:37:58",
+            "train_seconds": 187.2,
+            "steps_per_second": 10686.6,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.833,
+              "collision_rate": 0.09,
+              "timeout_rate": 0.077,
+              "mean_return": 11.229588593584786,
+              "mean_length": 103.71
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "policy_sha256": "ddb64436f13ee3a3895baab3e929a425205651f7c493af552d3c8d5f28fdf657",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 2,
+              "envs": 8,
+              "name": "ppo-s2",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "0f7758e (with uncommitted changes)",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-09-18 14:41:22",
+            "train_seconds": 188.4,
+            "steps_per_second": 10615.1,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.903,
+              "collision_rate": 0.02,
+              "timeout_rate": 0.077,
+              "mean_return": 12.727033665889502,
+              "mean_length": 107.217
+            }
+          }
+        }
+      ]
+    },
+    {
+      "label": "rerun",
+      "runs": [
+        {
+          "seed": 0,
+          "policy_sha256": "90f3c14b8594dd183ecc9072aa633af7119ccf37e10f9d42d083a40d80426291",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 0,
+              "envs": 8,
+              "name": "ppo-s0",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "42e2a33",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-10-28 23:52:43",
+            "train_seconds": 165.8,
+            "steps_per_second": 12063.1,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.891,
+              "collision_rate": 0.057,
+              "timeout_rate": 0.052,
+              "mean_return": 12.441983845905225,
+              "mean_length": 93.464
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "policy_sha256": "bd9d8529af55def628cfafa9c6734b7156582333ed2ce3ed5bcb52ee3bf93711",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 1,
+              "envs": 8,
+              "name": "ppo-s1",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "42e2a33",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-10-28 23:55:42",
+            "train_seconds": 166.5,
+            "steps_per_second": 12009.8,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.833,
+              "collision_rate": 0.09,
+              "timeout_rate": 0.077,
+              "mean_return": 11.229588593584786,
+              "mean_length": 103.71
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "policy_sha256": "ddb64436f13ee3a3895baab3e929a425205651f7c493af552d3c8d5f28fdf657",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 2,
+              "envs": 8,
+              "name": "ppo-s2",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "42e2a33",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26200-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-10-28 23:58:42",
+            "train_seconds": 167.8,
+            "steps_per_second": 11918.5,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.903,
+              "collision_rate": 0.02,
+              "timeout_rate": 0.077,
+              "mean_return": 12.727033665889502,
+              "mean_length": 107.217
+            }
+          }
+        }
+      ]
+    },
+    {
+      "label": "regression check",
+      "runs": [
+        {
+          "seed": 0,
+          "policy_sha256": "90f3c14b8594dd183ecc9072aa633af7119ccf37e10f9d42d083a40d80426291",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 0,
+              "envs": 8,
+              "vec_env": "dummy",
+              "env_threads": 1,
+              "name": "p4-dummy-s0",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "feb1156",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-12-24 03:37:03",
+            "train_seconds": 164.5,
+            "env_seconds": 35.0,
+            "monitoring_seconds": 17.4,
+            "steps_per_second": 12156.3,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.891,
+              "collision_rate": 0.057,
+              "timeout_rate": 0.052,
+              "mean_return": 12.441983845905225,
+              "mean_length": 93.464
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "policy_sha256": "bd9d8529af55def628cfafa9c6734b7156582333ed2ce3ed5bcb52ee3bf93711",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 1,
+              "envs": 8,
+              "vec_env": "dummy",
+              "env_threads": 1,
+              "name": "p4-dummy-s1",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "feb1156",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-12-24 03:45:20",
+            "train_seconds": 165.4,
+            "env_seconds": 35.0,
+            "monitoring_seconds": 17.7,
+            "steps_per_second": 12093.8,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.833,
+              "collision_rate": 0.09,
+              "timeout_rate": 0.077,
+              "mean_return": 11.229588593584786,
+              "mean_length": 103.71
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "policy_sha256": "ddb64436f13ee3a3895baab3e929a425205651f7c493af552d3c8d5f28fdf657",
+          "summary": {
+            "args": {
+              "timesteps": 2000000,
+              "seed": 2,
+              "envs": 8,
+              "vec_env": "dummy",
+              "env_threads": 1,
+              "name": "p4-dummy-s2",
+              "threads": 1,
+              "eval_episodes": 1000,
+              "eval_freq": 100000,
+              "n_steps": 512,
+              "batch_size": 512,
+              "learning_rate": 0.0003,
+              "ent_coef": 0.005,
+              "gamma": 0.99
+            },
+            "commit": "feb1156",
+            "python": "3.12.0",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "build_info": "robotsim | MSVC 194435225 | C++ 201703 | 64-bit | Release",
+            "versions": {
+              "torch": "2.14.0+cpu",
+              "numpy": "2.5.3"
+            },
+            "started": "2026-12-24 03:50:47",
+            "train_seconds": 164.4,
+            "env_seconds": 34.9,
+            "monitoring_seconds": 18.0,
+            "steps_per_second": 12164.0,
+            "final": {
+              "episodes": 1000,
+              "success_rate": 0.903,
+              "collision_rate": 0.02,
+              "timeout_rate": 0.077,
+              "mean_return": 12.727033665889502,
+              "mean_length": 107.217
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

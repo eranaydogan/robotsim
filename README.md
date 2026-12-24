@@ -24,7 +24,17 @@ PPO outperformed the tuned rule-based controller by **14.5 percentage points** i
 
 ### Reproducibility
 
-All three training runs were repeated six weeks later from the tagged source tree, in a fresh virtual environment created from [`requirements-phase3.lock.txt`](requirements-phase3.lock.txt). Every reported metric matched, and the resulting policy weights were **bit-for-bit identical** to the committed checkpoint. The rerun is scripted in [`scripts/rerun_phase3.ps1`](scripts/rerun_phase3.ps1); environment versions and source commit are recorded in [`docs/results/phase3_reproduction.json`](docs/results/phase3_reproduction.json).
+The experiment was run three times over three months, and for each of the three seeds all repetitions produced **bit-for-bit identical** policy weights and identical evaluation results:
+
+| Repetition | Code | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|---|
+| 2026-09-18, first run | working tree before the Phase 3 release | `90f3c14b` | `bd9d8529` | `ddb64436` |
+| 2026-10-28, rerun | tag `v0.4-phase3`, fresh virtual environment | `90f3c14b` | `bd9d8529` | `ddb64436` |
+| 2026-12-24, regression check | Phase 4 code | `90f3c14b` | `bd9d8529` | `ddb64436` |
+
+The entries are the beginning of the SHA-256 of the weights. All runs used the same computer and the versions in [`requirements-phase3.lock.txt`](requirements-phase3.lock.txt); identical weights are not expected on other platforms. The three models are in [`models/`](models), and `python scripts/check_reproduction.py` compares them with the recorded checksums. [`scripts/rerun_phase3.ps1`](scripts/rerun_phase3.ps1) repeats the whole experiment.
+
+[Full comparison](docs/results/phase3_reproduction.md) · [Run summaries](docs/results/phase3_runs.json) · [Environment manifest](docs/results/phase3_reproduction.json)
 
 ### Failure analysis
 

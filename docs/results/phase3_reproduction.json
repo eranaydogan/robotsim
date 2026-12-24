@@ -8,5 +8,5 @@
                                "gymnasium":  "1.3.0",
                                "stable_baselines3":  "2.9.0"
                            },
-    "note":  "Rerun from clean tag, frozen local package versions. Numeric equality with historical results must be checked."
+    "note":  "Rerun from clean tag, frozen local package versions. The comparison with the original runs is recorded in phase3_reproduction.md and phase3_runs.json."
 }

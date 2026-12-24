@@ -17,6 +17,7 @@ __pycache__/
 # Training outputs
 runs/
 *.zip
+!models/*.zip
 
 # IDE
 .vs/

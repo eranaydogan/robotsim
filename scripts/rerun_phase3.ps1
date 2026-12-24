@@ -16,7 +16,7 @@ $freezePath = Join-Path $root 'requirements-phase3.lock.txt'
 if (-not (Test-Path -LiteralPath $versionsPath) -or -not (Test-Path -LiteralPath $freezePath)) {
     throw 'Run the version audit in the original environment first.'
 }
-$expected = Get-Content -LiteralPath $versionsPath -Raw | ConvertFrom-Json
+$expected = (Get-Content -LiteralPath $versionsPath -Raw | ConvertFrom-Json).installed_versions
 foreach ($key in @('python','torch','numpy','gymnasium','stable_baselines3')) {
     if ([string]::IsNullOrWhiteSpace($expected.$key)) { throw "Missing expected version: $key" }
 }
@@ -115,7 +115,7 @@ print(json.dumps({
         source_tag = $Tag
         source_commit = $commit
         installed_versions = $actual
-        note = 'Rerun from clean tag, frozen local package versions. Numeric equality with historical results must be checked.'
+        note = 'Rerun from clean tag, frozen local package versions. Compare with the record using scripts/check_reproduction.py.'
     }
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText((Join-Path $export 'reproduction_manifest.json'), ($manifest | ConvertTo-Json -Depth 4), $utf8NoBom)
@@ -132,4 +132,4 @@ print(json.dumps({
         Write-Warning "The run did not complete. Worktree retained for diagnosis: $worktree"
     }
 }
-Write-Host 'Compare the new results with the historical values before editing README, model checkpoints, or publishing.'
+Write-Host "Compare with the recorded runs: python scripts/check_reproduction.py --check $export\runs\ppo-s"
