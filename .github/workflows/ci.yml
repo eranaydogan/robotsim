@@ -60,5 +60,9 @@ jobs:
 
       - name: Run Python tests
         run: python -m pytest
+
       - name: Python benchmark smoke test
         run: python scripts/benchmark_env.py --steps 2000 --reps 1
+
+      - name: Vectorized benchmark smoke test
+        run: python scripts/benchmark.py --quick

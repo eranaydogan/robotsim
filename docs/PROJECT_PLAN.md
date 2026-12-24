@@ -467,7 +467,7 @@ Python: np.ndarray views (zero-copy)
 - [x] `vec_env.py`: SB3 `VecEnv` subclass
   - `terminal_observation` and `TimeLimit.truncated` in `infos`
   - `dones = terminated | truncated`
-- [ ] `benchmark.py`: methods × N ∈ {1, 4, 8, 16, 64}, warm-up then measure, 5 repetitions, median
+- [x] `benchmark.py`: methods × N ∈ {1, 4, 8, 16, 64}, warm-up then measure, 5 repetitions, median
 - [ ] Hotspot analysis with the Visual Studio Performance Profiler
 
 ### 4.3 Caveat on zero-copy buffers
