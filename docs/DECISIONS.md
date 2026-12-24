@@ -142,3 +142,18 @@ Each entry records a decision, its context and consequences.
 **Decision:** `robotsim.sb3.load_ppo` wraps `torch.load` for the duration of the call so that file-like inputs are read into memory first, then restores the original function.
 
 **Consequences:** Existing checkpoints load unchanged; saving is untouched. The workaround is scoped to one call and documented for removal once Stable-Baselines3 materialises archive members itself.
+
+---
+
+## D-013: VecWorld semantics are fixed before threads are added
+
+**Context:** Phase 4 steps many environments per call. Adding batching and threading together would make it hard to tell a speedup from a bug.
+
+**Decision:**
+- `VecWorld` is first implemented on a single thread and tested bit for bit against independent `World` objects, including automatic resets.
+- Results live in buffers that are allocated once and keep their address.
+- A finished environment is reset within the same step; its last observation is kept in a separate buffer, because value bootstrapping after a timeout needs it.
+- Actions are checked before any environment moves, so an invalid batch changes nothing.
+- Per-environment seeds are derived from a base seed with SplitMix64 instead of `base_seed + i`, which would make runs with neighbouring seeds share most of their environments.
+
+**Consequences:** The threaded version has an exact reference to be compared against. Code that keeps observations across steps has to copy them.

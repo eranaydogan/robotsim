@@ -43,6 +43,7 @@ add_library(robotsim_core STATIC
     cpp/src/config.cpp
     cpp/src/geometry.cpp
     cpp/src/platform.cpp
+    cpp/src/vec_world.cpp
     cpp/src/world.cpp
 )
 target_include_directories(robotsim_core PUBLIC cpp/include)
@@ -82,6 +83,7 @@ if(BUILD_TESTING)
         cpp/tests/test_lidar.cpp
         cpp/tests/test_rng.cpp
         cpp/tests/test_step.cpp
+        cpp/tests/test_vec_world.cpp
         cpp/tests/test_world.cpp
     )
     target_include_directories(robotsim_tests SYSTEM PRIVATE third_party)
