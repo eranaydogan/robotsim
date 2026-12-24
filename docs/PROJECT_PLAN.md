@@ -497,11 +497,11 @@ Measurement conditions:
 
 - [x] **Correctness:** every environment in the native VecEnv produces the same trajectory as a single `World` with the same seed, including auto-reset (tested)
 - [x] Results do not change with thread count (determinism test for T=1 and T=8)
-- [ ] At N=8, native is **≥ 5× faster** than `SubprocVecEnv` (initial target)
+- [x] At N=8, native is **≥ 5× faster** than `SubprocVecEnv` (initial target)
 - [ ] Thread scaling plot and parallel efficiency (`speed_T / (T × speed_1)`) in the README
 - [ ] **End-to-end impact:** total wall-clock time of the same PPO run with `DummyVecEnv` vs native; environment throughput and overall training throughput reported separately
 - [ ] Profiler hotspots identified; at least one optimization attempted and its effect measured
-- [ ] `python scripts/benchmark.py` reproduces the table with a single command
+- [x] `python scripts/benchmark.py` reproduces the table with a single command
 
 **Expectation:** large environment speedups may not translate proportionally into training time, because network updates on CPU PyTorch can become the bottleneck. This is reported and explained, not hidden.
 

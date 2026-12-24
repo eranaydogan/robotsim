@@ -24,11 +24,13 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import EvalCallback
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
+from stable_baselines3.common.vec_env import VecEnv, VecEnvWrapper, VecMonitor
 
 import robotsim
 from robotsim.env import RobotNavEnv
 from robotsim.evaluate import EVAL_SEED_OFFSET, TABLE_HEADER, evaluate
 from robotsim.sb3 import SB3Policy
+from robotsim.vec_env import RobotVecEnv
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,6 +38,45 @@ ROOT = Path(__file__).resolve().parent.parent
 # held out from training but kept apart from the final evaluation seeds, so the
 # reported result is never measured on episodes used for model selection.
 MONITOR_SEED_OFFSET = EVAL_SEED_OFFSET + 500_000
+
+
+class StepTimer(VecEnvWrapper):
+    """Adds up the time spent in stepping the environments."""
+
+    def __init__(self, venv: VecEnv) -> None:
+        super().__init__(venv)
+        self.seconds = 0.0
+
+    def reset(self):
+        return self.venv.reset()
+
+    def step_async(self, actions):
+        self.venv.step_async(actions)
+
+    def step_wait(self):
+        start = time.perf_counter()
+        result = self.venv.step_wait()
+        self.seconds += time.perf_counter() - start
+        return result
+
+
+class TimedEvalCallback(EvalCallback):
+    """Adds up the time spent on monitoring evaluations."""
+
+    seconds = 0.0
+
+    def _on_step(self) -> bool:
+        start = time.perf_counter()
+        result = super()._on_step()
+        self.seconds += time.perf_counter() - start
+        return result
+
+
+def make_train_env(args: argparse.Namespace) -> VecEnv:
+    if args.vec_env == "native":
+        # PPO passes its own seed on to the environment.
+        return VecMonitor(RobotVecEnv(args.envs, num_threads=args.env_threads))
+    return make_vec_env(RobotNavEnv, n_envs=args.envs, seed=args.seed)
 
 
 def git_commit() -> str:
@@ -58,6 +99,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timesteps", type=int, default=2_000_000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--envs", type=int, default=8, help="parallel environments")
+    parser.add_argument("--vec-env", choices=("dummy", "native"), default="dummy",
+                        help="dummy: Stable-Baselines3's DummyVecEnv, as used for the published "
+                             "Phase 3 results; native: C++ RobotVecEnv, with other episodes "
+                             "for the same seed")
+    parser.add_argument("--env-threads", type=int, default=1,
+                        help="threads of the native environment")
     parser.add_argument("--name", type=str, default="", help="run name (default: ppo-s<seed>)")
     parser.add_argument("--threads", type=int, default=1, help="torch CPU threads")
     parser.add_argument("--eval-episodes", type=int, default=1000)
@@ -81,7 +128,7 @@ def main() -> int:
     # synchronisation overhead.
     torch.set_num_threads(args.threads)
 
-    train_env = make_vec_env(RobotNavEnv, n_envs=args.envs, seed=args.seed)
+    train_env = StepTimer(make_train_env(args))
     monitor_env = Monitor(RobotNavEnv())
     monitor_env.reset(seed=MONITOR_SEED_OFFSET + args.seed)
 
@@ -99,7 +146,7 @@ def main() -> int:
         tensorboard_log=str(run_dir / "tb"),
     )
 
-    callback = EvalCallback(
+    callback = TimedEvalCallback(
         monitor_env,
         best_model_save_path=str(run_dir),
         log_path=str(run_dir),
@@ -134,6 +181,8 @@ def main() -> int:
     summary = {
         **metadata,
         "train_seconds": round(train_seconds, 1),
+        "env_seconds": round(train_env.seconds, 1),
+        "monitoring_seconds": round(callback.seconds, 1),
         "steps_per_second": round(args.timesteps / train_seconds, 1),
         "final": {
             "episodes": result.episodes,
@@ -148,7 +197,8 @@ def main() -> int:
 
     print()
     print(f"training time: {train_seconds / 60:.1f} min "
-          f"({args.timesteps / train_seconds:,.0f} steps/s)")
+          f"({args.timesteps / train_seconds:,.0f} steps/s), of which "
+          f"{train_env.seconds:.0f} s environment, {callback.seconds:.0f} s monitoring")
     print(TABLE_HEADER)
     print(result.as_row(name))
     print(f"results written to {run_dir}")
