@@ -28,7 +28,7 @@ All three training runs were repeated six weeks later from the tagged source tre
 
 ### Failure analysis
 
-Collision rates varied from **2.0% to 9.0% across training seeds**, more than the success rates did. This makes collision avoidance a less stable outcome of the current training setup. One observed failure mode occurs when the robot starts close to a wall with the goal behind it:
+Collision rates varied from **2.0% to 9.0% across training seeds**. The absolute spread is similar to that of the success rate (3.5 and 3.7 percentage points of standard deviation), but relative to its mean the collision rate varies far more. This makes collision avoidance a less stable outcome of the current training setup. One observed failure mode occurs when the robot starts close to a wall with the goal behind it:
 
 ![Example remaining collision failure](docs/results/phase3_episode_collision.png)
 

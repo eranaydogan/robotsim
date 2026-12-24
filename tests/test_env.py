@@ -174,6 +174,20 @@ def test_invalid_config_raises():
         robotsim.RobotNavEnv(cfg)
 
 
+def test_config_of_a_running_environment_cannot_be_changed():
+    """The number of beams sizes buffers, so changing it later would corrupt memory."""
+    original = robotsim.Config()
+    env = robotsim.RobotNavEnv(original)
+    obs, _ = env.reset(seed=0)
+    for config in (original, env.config, env.world.config):
+        config.lidar_beams = 4
+        config.v_max = 9.0
+    assert env.config.lidar_beams == 36
+    assert env.config.v_max == 1.0
+    assert env.world.observation_size == obs.shape[0] == 40
+    assert np.array_equal(env.world.observation(), obs)
+
+
 def test_config_defaults_come_from_cpp():
     cfg = robotsim.Config()
     assert cfg.lidar_beams == 36

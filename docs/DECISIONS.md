@@ -201,3 +201,13 @@ Each entry records a decision, its context and consequences.
 **Decision:** `cast_rays` computes the reciprocal directions once per beam and tests two beams at a time without branches, using SSE2 intrinsics. SSE2 is part of every x64 CPU, so no compiler flags or run-time detection are needed; AVX2 would need both. Relying on automatic vectorization was rejected: the same loop was about three times as fast with Clang as with GCC at `-O2`. Beams parallel to an axis, and other architectures, use the original scalar code.
 
 **Consequences:** On the reference machine a scan became 3.0 times and a step with observation 3.4 times as fast. Results are bit-identical to the scalar version, which a test verifies against `ray_aabb`. Seeds, trained models and published evaluation results remain valid.
+
+---
+
+## D-018: The configuration of a running environment is read-only
+
+**Context:** `World.config` was exposed to Python by reference. pybind11 does not preserve `const`, so `world.config.lidar_beams = 4` changed a running world whose beam directions had already been computed. The observation array was then allocated for 8 values while 40 were written, which AddressSanitizer reported as a heap buffer overflow. A larger value exposed uninitialised memory instead.
+
+**Decision:** `World.config` and `RobotNavEnv.config` return copies. To use other parameters, create a new environment.
+
+**Consequences:** Assigning to a field of the returned copy has no effect on the environment. No published result is affected, because no code in this repository changed the configuration of an existing environment.

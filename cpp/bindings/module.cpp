@@ -163,7 +163,11 @@ PYBIND11_MODULE(_robotsim, m) {
             "Places the robot and goal directly and starts a new episode.")
         .def("observation", &observation_array, "Normalised observation as a float32 array.")
         .def("lidar", &lidar_array, "LiDAR ranges in metres as a float64 array.")
-        .def_property_readonly("config", &robotsim::World::config)
+        // By value: pybind11 ignores const, so a reference would let Python change
+        // the configuration of a running world behind its precomputed data.
+        .def_property_readonly(
+            "config", [](const robotsim::World& w) { return robotsim::Config(w.config()); },
+            "Copy of the configuration. It is fixed once the world has been created.")
         .def_property_readonly("observation_size", &robotsim::World::observation_size)
         .def_property_readonly("step_count", &robotsim::World::step_count)
         .def_property_readonly("done", &robotsim::World::done)

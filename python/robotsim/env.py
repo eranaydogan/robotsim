@@ -54,12 +54,16 @@ class RobotNavEnv(gym.Env):
     def __init__(self, config: Config | None = None, render_mode: str | None = None) -> None:
         super().__init__()
         self._world = World(config if config is not None else Config())
+        # Read once: every access to World.config returns a new copy.
+        cfg = self._world.config
+        self._v_max = cfg.v_max
+        self._omega_max = cfg.omega_max
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(f"unsupported render mode: {render_mode!r}")
         self.render_mode = render_mode
         self._renderer: Any = None
 
-        self.observation_space, self.action_space = make_spaces(self._world.config)
+        self.observation_space, self.action_space = make_spaces(cfg)
 
     @property
     def world(self) -> World:
@@ -68,6 +72,7 @@ class RobotNavEnv(gym.Env):
 
     @property
     def config(self) -> Config:
+        """Copy of the configuration. It is fixed once the environment has been created."""
         return self._world.config
 
     def reset(
@@ -90,9 +95,8 @@ class RobotNavEnv(gym.Env):
             raise ValueError(f"expected an action of shape (2,), got {action.shape}")
         action = np.clip(action, _ACTION_LOW, _ACTION_HIGH)
 
-        cfg = self._world.config
-        v = float((action[0] + 1.0) * 0.5 * cfg.v_max)
-        omega = float(action[1] * cfg.omega_max)
+        v = float((action[0] + 1.0) * 0.5 * self._v_max)
+        omega = float(action[1] * self._omega_max)
 
         result = self._world.step(v, omega)
         return (
