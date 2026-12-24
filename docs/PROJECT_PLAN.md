@@ -478,13 +478,7 @@ The same buffer is overwritten every step. Python code that stores observations 
 
 ### 4.4 Benchmark matrix
 
-| Method | N=1 | N=4 | N=8 | N=16 | N=64 |
-|---|---|---|---|---|---|
-| Single env, Python loop | | – | – | – | – |
-| `DummyVecEnv` | | | | | |
-| `SubprocVecEnv` | | | | | – |
-| Native, 1 thread | | | | | |
-| Native, T threads | | | | | |
+Single environment, `DummyVecEnv`, `SubprocVecEnv` (up to N=16) and native with one and several threads, for N ∈ {1, 4, 8, 16, 64}. Results: [phase4_speed.md](results/phase4_speed.md).
 
 **Windows note:** `SubprocVecEnv` uses `spawn`, so every worker reloads Python and all modules. Startup time is **excluded**; step throughput is measured after warm-up, and this is stated in the README.
 
@@ -498,7 +492,7 @@ Measurement conditions:
 - [x] **Correctness:** every environment in the native VecEnv produces the same trajectory as a single `World` with the same seed, including auto-reset (tested)
 - [x] Results do not change with thread count (determinism test for T=1 and T=8)
 - [x] At N=8, native is **≥ 5× faster** than `SubprocVecEnv` (initial target)
-- [ ] Thread scaling plot and parallel efficiency (`speed_T / (T × speed_1)`) in the README
+- [x] Thread scaling plot and parallel efficiency (`speed_T / (T × speed_1)`) in the README
 - [x] **End-to-end impact:** total wall-clock time of the same PPO run with `DummyVecEnv` vs native; environment throughput and overall training throughput reported separately
 - [x] Hotspots identified; at least one optimization attempted and its effect measured
 - [x] `python scripts/benchmark.py` reproduces the table with a single command

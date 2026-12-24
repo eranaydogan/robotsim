@@ -4,7 +4,7 @@
 
 A **C++17 mobile-robot simulation environment** with a Gymnasium-compatible Python interface, designed to study goal-directed navigation with simulated LiDAR and reinforcement learning. The project combines robot dynamics, geometric sensing, control baselines, reproducible experiments, and simulation-performance analysis.
 
-**Status:** Phases **0–3 completed** (tested simulator, Python interface, and PPO training). Phases **4–7 planned**. See the [project plan](docs/PROJECT_PLAN.md).
+**Status:** Phases **0–4 completed** (tested simulator, Python interface, PPO training, and native vectorized environments). Phases **5–7 planned**. See the [project plan](docs/PROJECT_PLAN.md).
 
 ![Trained PPO agent reaching a goal](docs/results/phase3_episode.png)
 
@@ -43,11 +43,11 @@ The documented Phase 3 experiments took approximately **2.8 minutes per training
 ```text
   PPO / rule-based / random policies
                  |
-       Gymnasium RobotNavEnv
+   Gymnasium RobotNavEnv  /  SB3 RobotVecEnv
                  |
           pybind11 bindings
                  |
-          C++17 World / Config
+     C++17 World  /  VecWorld + thread pool
         /          |          \
   Kinematics   Geometry &    36-beam
   and reward   collision     LiDAR
@@ -59,20 +59,38 @@ The documented Phase 3 experiments took approximately **2.8 minutes per training
 
 The native core includes exact unicycle integration for a differential-drive robot, circle–AABB collision checking, slab-based LiDAR raycasting, a 40-element normalized observation vector, and a portable xoshiro256** random-number generator. Repeated runs are bit-for-bit deterministic for the same binary, seed, and action sequence; floating-point results can differ slightly across compilers.
 
-### Measured simulation performance
+## Performance — Phase 4
 
-| Measured workload | Steps/s | Time/step |
+`robotsim.vec_env.RobotVecEnv` steps many environments with a single call into C++, optionally on several threads. All figures below were measured on an Intel Core i9-13900HX under Windows 11.
+
+**Environment steps per second**, through the Stable-Baselines3 interface and without a policy network:
+
+| Method | 8 environments | 64 environments |
 |---|---:|---:|
-| C++ core: step + observation | 518,803 | 1.93 µs |
-| `World.step` through Python bindings | 1,211,751 | 0.83 µs |
-| `World.step` + observation | 327,426 | 3.05 µs |
-| `RobotNavEnv.step` | 133,959 | 7.47 µs |
+| `SubprocVecEnv` | 35,258 | – |
+| `DummyVecEnv` | 80,693 | 88,570 |
+| Native, 1 thread | 637,920 | 1,203,092 |
+| Native, 8 threads | 753,831 | 2,459,758 |
+| **Native, 8 threads, over `DummyVecEnv`** | **9.3x** | **27.8x** |
 
-**These workloads do not perform identical work**: for example, `World.step` alone does not generate an observation. The figures show where interface overhead arises; they should not be read as a like-for-like speed ranking. Native vectorization is planned to reduce overhead when stepping many environments.
+`SubprocVecEnv` is slower than `DummyVecEnv` here, because a step is so short that communication between processes costs more than the step itself. Starting the processes is not included in the timings.
 
-Benchmarks use a warm-up run, report the median over repetitions, and pin the measuring thread to a performance core, because scheduler migration between performance and efficiency cores on a hybrid CPU changed results by up to 45%.
+**Total PPO training time**, 2,000,000 steps with 8 environments, mean of three seeds:
 
-[Native C++ benchmark](docs/results/phase1_speed.md) · [Python-interface benchmark](docs/results/phase2_speed.md)
+| Environment | Training time | of which stepping environments | Success rate |
+|---|---:|---:|---:|
+| `DummyVecEnv` | 165 s | 35 s | 87.6% ± 3.7% |
+| Native, 1 thread | **134 s** | **9 s** | 87.4% ± 1.0% |
+
+Training became 19% shorter, far less than the environment speedup, because most of the time is spent on the policy network. More threads do not help at this batch size: they fall asleep while the network is evaluated and have to be woken for every step ([D-016](docs/DECISIONS.md)). These runs predate the LiDAR optimization below, which changes the speed but not the results.
+
+**LiDAR optimization.** Scanning took 76% of a simulation step with observation. Casting two rays at a time with SSE2 raised the single-core C++ throughput from 523,266 to **1,762,026 steps/s (3.4x)**, with bit-identical results.
+
+**Thread scaling.** With 256 environments, 8 threads are 6.3x as fast as one (78% parallel efficiency). Beyond that, efficiency drops; a likely reason is that the additional threads run on efficiency cores or share a performance core, while every step waits for the slowest thread. The highest measured throughput was 15.7 million steps/s with 32 threads.
+
+![Thread scaling of the native environment](docs/results/phase4_scaling.png)
+
+[Vectorized environments](docs/results/phase4_speed.md) · [Training time](docs/results/phase4_training.md) · [C++ core](docs/results/phase4_core_speed.md) · Earlier: [Phase 1 core](docs/results/phase1_speed.md), [Phase 2 Python interface](docs/results/phase2_speed.md)
 
 ## Development status
 
@@ -82,7 +100,7 @@ Benchmarks use a warm-up run, report the median over repetitions, and pin the me
 | 1 | C++ simulation core, robot dynamics, LiDAR and geometry | ✅ Complete |
 | 2 | Gymnasium interface, rendering and performance measurements | ✅ Complete |
 | 3 | PPO training, tuned baseline comparison, evaluation | ✅ Complete |
-| 4 | Native vectorized environments and throughput benchmarking | Planned |
+| 4 | Native vectorized environments and throughput benchmarking | ✅ Complete |
 | 5 | Sensor realism, domain randomization and unseen-map evaluation | Planned |
 | 6 | Episode recording, animated replay and Unity visualization | Planned |
 | 7 | Documentation consolidation and final release | Planned |
@@ -122,6 +140,17 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 env.close()
 ```
 
+Step many environments at once with Stable-Baselines3:
+
+```python
+from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import VecMonitor
+from robotsim.vec_env import RobotVecEnv
+
+model = PPO("MlpPolicy", VecMonitor(RobotVecEnv(num_envs=8)), device="cpu")
+model.learn(total_timesteps=100_000)
+```
+
 Evaluate the committed checkpoint (`ppo-s0` is one training seed, **not** the three-seed average):
 
 ```python
@@ -150,6 +179,15 @@ python scripts/train.py --seed 2 --name ppo-s2
 python scripts/collect_results.py --runs ppo-s0 ppo-s1 ppo-s2 --output docs/results/phase3_training.md --plot docs/results/phase3_learning_curve.png
 ```
 
+Add `--vec-env native` to train on the native environment. It is faster, but gives other episodes for the same seed, so the published Phase 3 numbers are reproduced only without it.
+
+Reproduce the performance measurements:
+
+```powershell
+.\scripts\run_cpp_benchmark.ps1
+python scripts/benchmark.py
+```
+
 ## Current limitations
 
 - Existing evaluations use a fixed warehouse layout with randomized start and goal locations.
@@ -165,6 +203,8 @@ python scripts/collect_results.py --runs ppo-s0 ppo-s1 ppo-s2 --output docs/resu
 - [Phase 1 native benchmark](docs/results/phase1_speed.md)
 - [Phase 2 Python benchmark](docs/results/phase2_speed.md)
 - [Phase 3 experiment report](docs/results/phase3_training.md)
+- [Phase 4 vectorized environment benchmark](docs/results/phase4_speed.md)
+- [Phase 4 training time comparison](docs/results/phase4_training.md)
 
 ## License
 

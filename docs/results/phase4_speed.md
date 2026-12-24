@@ -9,21 +9,21 @@
 
 | Method | N=1 | N=4 | N=8 | N=16 | N=64 |
 |---|---:|---:|---:|---:|---:|
-| Single env, Python loop | 136,231 | – | – | – | – |
-| `DummyVecEnv` | 52,833 | 67,128 | 71,798 | 74,546 | 75,141 |
-| `SubprocVecEnv` | 12,638 | 28,222 | 35,225 | 37,175 | – |
-| Native, 1 thread | 105,667 | 264,237 | 330,810 | 374,155 | 408,611 |
-| Native, 1 thread, shared observations | 110,901 | 267,801 | 333,890 | 379,653 | 412,894 |
-| Native, up to 8 threads | – | 383,976 | 640,581 | 943,583 | 1,575,680 |
+| Single env, Python loop | 169,132 | – | – | – | – |
+| `DummyVecEnv` | 56,776 | 75,840 | 80,693 | 84,993 | 88,570 |
+| `SubprocVecEnv` | 12,961 | 30,719 | 35,258 | 36,668 | – |
+| Native, 1 thread | 126,754 | 424,204 | 637,920 | 863,129 | 1,203,092 |
+| Native, 1 thread, shared observations | 131,171 | 430,322 | 651,865 | 878,567 | 1,219,839 |
+| Native, up to 8 threads | – | 457,811 | 753,831 | 1,245,314 | 2,459,758 |
 
-Largest spread between repetitions, (max - min) / median: 12% (`SubprocVecEnv`, N=1).
+Largest spread between repetitions, (max - min) / median: 16% (`SubprocVecEnv`, N=4).
 
 Shared observations are overwritten by the next step and are not suitable for training with Stable-Baselines3 (see D-015).
 
 | Speedup at N=8 | over `DummyVecEnv` | over `SubprocVecEnv` |
 |---|---:|---:|
-| Native, 1 thread | 4.6x | 9.4x |
-| Native, up to 8 threads | 8.9x | 18.2x |
+| Native, 1 thread | 7.9x | 18.1x |
+| Native, up to 8 threads | 9.3x | 21.4x |
 
 Target of at least 5x over `SubprocVecEnv`: met. A single step is so short that the communication between processes outweighs the work they share, so the faster of the two references, usually `DummyVecEnv`, is the more meaningful comparison.
 
@@ -33,18 +33,18 @@ Called from Python, without the Stable-Baselines3 layer. Efficiency is the speed
 
 | Environments | Threads | Env steps/s | Speedup | Efficiency |
 |---:|---:|---:|---:|---:|
-| 64 | 1 | 462,662 | 1.00x | 100% |
-| 64 | 2 | 895,481 | 1.94x | 97% |
-| 64 | 4 | 1,649,898 | 3.57x | 89% |
-| 64 | 8 | 2,960,396 | 6.40x | 80% |
-| 64 | 16 | 3,580,247 | 7.74x | 48% |
-| 64 | 32 | 4,667,880 | 10.09x | 32% |
-| 256 | 1 | 444,321 | 1.00x | 100% |
-| 256 | 2 | 871,453 | 1.96x | 98% |
-| 256 | 4 | 1,644,672 | 3.70x | 93% |
-| 256 | 8 | 3,084,027 | 6.94x | 87% |
-| 256 | 16 | 3,951,493 | 8.89x | 56% |
-| 256 | 32 | 6,230,041 | 14.02x | 44% |
+| 64 | 1 | 1,762,323 | 1.00x | 100% |
+| 64 | 2 | 3,245,297 | 1.84x | 92% |
+| 64 | 4 | 5,561,197 | 3.16x | 79% |
+| 64 | 8 | 8,975,598 | 5.09x | 64% |
+| 64 | 16 | 8,611,884 | 4.89x | 31% |
+| 64 | 32 | 9,763,483 | 5.54x | 17% |
+| 256 | 1 | 1,752,533 | 1.00x | 100% |
+| 256 | 2 | 3,425,032 | 1.95x | 98% |
+| 256 | 4 | 6,324,530 | 3.61x | 90% |
+| 256 | 8 | 10,971,326 | 6.26x | 78% |
+| 256 | 16 | 11,637,853 | 6.64x | 42% |
+| 256 | 32 | 15,657,229 | 8.93x | 28% |
 
 ![Thread scaling](phase4_scaling.png)
 
@@ -53,7 +53,7 @@ Called from Python, without the Stable-Baselines3 layer. Efficiency is the speed
 - CPU: 13th Gen Intel(R) Core(TM) i9-13900HX (32 logical processors)
 - OS: Windows-11-10.0.26300-SP0
 - Conditions: Plugged in, vendor profile Performance, no other applications open
-- Commit: ce79106
+- Commit: 26c09f7
 - Date: 2026-12-24
 
 Reproduce with `python scripts/benchmark.py`.

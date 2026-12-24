@@ -186,7 +186,7 @@ Each entry records a decision, its context and consequences.
 
 ## D-016: Training uses one environment thread by default
 
-**Context:** With 8 environments, eight threads step the environments 1.9 times as fast as one thread in the benchmark, where steps follow each other without a pause. During PPO training the opposite was measured: 25 s of stepping with eight threads against 9 s with one, for 2,000,000 steps. Between two steps the policy network is evaluated, which takes longer than idle workers poll (D-014), so they fall asleep and have to be woken for every step.
+**Context:** With 8 environments, eight threads stepped the environments 1.9 times as fast as one thread in the benchmark, where steps follow each other without a pause (1.2 times since D-017 made a step shorter). During PPO training the opposite was measured: 25 s of stepping with eight threads against 9 s with one, for 2,000,000 steps. Between two steps the policy network is evaluated, which takes longer than idle workers poll (D-014), so they fall asleep and have to be woken for every step.
 
 **Decision:** `RobotVecEnv` and `scripts/train.py` default to one thread. Polling for longer was rejected, because it would occupy cores that the network could use.
 
@@ -200,4 +200,4 @@ Each entry records a decision, its context and consequences.
 
 **Decision:** `cast_rays` computes the reciprocal directions once per beam and tests two beams at a time without branches, using SSE2 intrinsics. SSE2 is part of every x64 CPU, so no compiler flags or run-time detection are needed; AVX2 would need both. Relying on automatic vectorization was rejected: the same loop was about three times as fast with Clang as with GCC at `-O2`. Beams parallel to an axis, and other architectures, use the original scalar code.
 
-**Consequences:** Results are bit-identical to the scalar version, which a test verifies against `ray_aabb`. Seeds, trained models and published evaluation results remain valid.
+**Consequences:** On the reference machine a scan became 3.0 times and a step with observation 3.4 times as fast. Results are bit-identical to the scalar version, which a test verifies against `ray_aabb`. Seeds, trained models and published evaluation results remain valid.
