@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "robotsim/config.hpp"
+#include "robotsim/thread_pool.hpp"
 #include "robotsim/world.hpp"
 
 namespace robotsim {
@@ -18,13 +19,18 @@ namespace robotsim {
 // Finished environments are reset within the same step. In that case the
 // observation row already belongs to the new episode, and the last observation
 // of the finished episode is stored in the final observation row.
+//
+// The environments are divided into contiguous blocks, one per thread. They
+// share no mutable state, so the results do not depend on the thread count.
 class VecWorld {
 public:
     // Number of action values per environment.
     static constexpr std::size_t kActionSize = 2;
 
-    // Throws std::invalid_argument if num_envs is zero or cfg is invalid.
-    VecWorld(const Config& cfg, std::size_t num_envs);
+    // Uses at most one thread per environment, including the calling one.
+    // Throws std::invalid_argument if num_envs or num_threads is zero or cfg is
+    // invalid.
+    VecWorld(const Config& cfg, std::size_t num_envs, std::size_t num_threads = 1);
 
     // The buffers are exposed by address, so the object must not be copied.
     VecWorld(const VecWorld&) = delete;
@@ -46,6 +52,7 @@ public:
     void step(const float* actions);
 
     std::size_t num_envs() const { return worlds_.size(); }
+    std::size_t num_threads() const { return pool_.size(); }
     std::size_t observation_size() const { return obs_size_; }
     const World& world(std::size_t i) const { return worlds_.at(i); }
 
@@ -74,6 +81,9 @@ private:
     std::vector<std::uint8_t> truncated_;
     std::vector<std::uint8_t> success_;
     std::vector<std::uint8_t> collision_;
+
+    // Declared last: destroyed first, before anything its threads may touch.
+    ThreadPool pool_;
 };
 
 }  // namespace robotsim

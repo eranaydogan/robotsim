@@ -157,3 +157,17 @@ Each entry records a decision, its context and consequences.
 - Per-environment seeds are derived from a base seed with SplitMix64 instead of `base_seed + i`, which would make runs with neighbouring seeds share most of their environments.
 
 **Consequences:** The threaded version has an exact reference to be compared against. Code that keeps observations across steps has to copy them.
+
+---
+
+## D-014: Own thread pool with static blocks
+
+**Context:** `VecWorld` is to use several cores. A step of a small batch takes only tens of microseconds, so starting or waking threads for every step would cost about as much as the work itself.
+
+**Decision:**
+- A small pool built on `std::thread` starts its threads once. The calling thread takes part, so a pool of size T starts T - 1 workers. OpenMP is avoided because its runtime could conflict with the one bundled with PyTorch.
+- Idle threads poll for 50 microseconds before they sleep, which avoids the wake-up delay while steps follow each other closely.
+- Environments are divided into contiguous blocks of nearly equal size. Which environment belongs to which thread is fixed, and environments share no mutable state, so results are bit-identical for every thread count.
+- An exception inside a worker is carried to the caller; the pool stays usable.
+
+**Consequences:** Every step is as slow as its slowest block, which matters on CPUs that mix fast and slow cores. Missing memory ordering is not detected by the regular tests on x86, only by ThreadSanitizer, which MSVC does not provide; changes to the pool should be checked with GCC or Clang on Linux.

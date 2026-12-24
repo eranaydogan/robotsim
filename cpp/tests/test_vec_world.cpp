@@ -143,6 +143,50 @@ TEST_CASE("VecWorld environments do not influence each other") {
     CHECK(mismatches == 0);
 }
 
+TEST_CASE("VecWorld results do not depend on the number of threads") {
+    const Config cfg = short_episodes();
+    // Not divisible by any of the thread counts, so the blocks differ in size.
+    const std::size_t n = 13;
+    const std::vector<std::uint64_t> seeds = make_seeds(n);
+
+    for (const std::size_t threads : {std::size_t{2}, std::size_t{3}, std::size_t{8}}) {
+        CAPTURE(threads);
+        VecWorld single(cfg, n, 1);
+        VecWorld parallel(cfg, n, threads);
+        CHECK(parallel.num_threads() == threads);
+        single.reset(seeds);
+        parallel.reset(seeds);
+
+        Rng rng(23);
+        std::vector<float> actions(n * VecWorld::kActionSize);
+        const std::size_t obs_values = n * single.observation_size();
+        int mismatches = 0;
+        for (int t = 0; t < 3000; ++t) {
+            fill_actions(rng, actions);
+            single.step(actions.data());
+            parallel.step(actions.data());
+            const bool same =
+                same_bits(single.observations(), parallel.observations(), obs_values) &&
+                same_bits(single.final_observations(), parallel.final_observations(),
+                          obs_values) &&
+                same_bits(single.rewards(), parallel.rewards(), n) &&
+                std::memcmp(single.terminated(), parallel.terminated(), n) == 0 &&
+                std::memcmp(single.truncated(), parallel.truncated(), n) == 0 &&
+                std::memcmp(single.success(), parallel.success(), n) == 0 &&
+                std::memcmp(single.collision(), parallel.collision(), n) == 0;
+            if (!same) {
+                ++mismatches;
+            }
+        }
+        CHECK(mismatches == 0);
+    }
+}
+
+TEST_CASE("VecWorld uses at most one thread per environment") {
+    CHECK(VecWorld(Config{}, 3, 8).num_threads() == 3u);
+    CHECK(VecWorld(Config{}, 3).num_threads() == 1u);
+}
+
 TEST_CASE("VecWorld base seed") {
     const Config cfg;
     const std::size_t n = 4;
@@ -171,6 +215,7 @@ TEST_CASE("VecWorld rejects bad input without stepping") {
     const Config cfg;
     const std::size_t n = 3;
     CHECK_THROWS_AS(VecWorld(cfg, 0), std::invalid_argument);
+    CHECK_THROWS_AS(VecWorld(cfg, n, 0), std::invalid_argument);
 
     VecWorld vec(cfg, n);
     CHECK_THROWS_AS(vec.reset(make_seeds(n + 1)), std::invalid_argument);

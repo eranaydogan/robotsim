@@ -8,7 +8,8 @@
 
 namespace robotsim {
 
-VecWorld::VecWorld(const Config& cfg, std::size_t num_envs) {
+VecWorld::VecWorld(const Config& cfg, std::size_t num_envs, std::size_t num_threads)
+    : pool_(std::min(num_threads, std::max<std::size_t>(num_envs, 1))) {
     if (num_envs == 0) {
         throw std::invalid_argument("robotsim::VecWorld: num_envs must be positive");
     }
@@ -64,7 +65,16 @@ void VecWorld::step(const float* actions) {
             throw std::invalid_argument("robotsim::VecWorld::step: actions must be finite");
         }
     }
-    step_range(actions, 0, worlds_.size());
+
+    const std::size_t n = worlds_.size();
+    const std::size_t threads = pool_.size();
+    if (threads == 1) {
+        step_range(actions, 0, n);
+        return;
+    }
+    pool_.run([this, actions, n, threads](std::size_t index) {
+        step_range(actions, n * index / threads, n * (index + 1) / threads);
+    });
 }
 
 void VecWorld::step_range(const float* actions, std::size_t begin, std::size_t end) {

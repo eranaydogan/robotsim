@@ -42,6 +42,10 @@ jobs:
       - name: Benchmark smoke test
         run: build/tests/Release/robotsim_bench.exe --quick --reps 1
 
+      # Fails if any thread count produces different results.
+      - name: Thread scaling smoke test
+        run: build/tests/Release/robotsim_bench_vec.exe --quick --reps 1
+
       # CMake definitions are passed through the environment instead of
       # -C arguments: PowerShell splits native arguments that start with '-'
       # and contain '.', which breaks pip's --config-settings parsing.
