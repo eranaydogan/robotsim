@@ -96,7 +96,7 @@ Training became 19% shorter, far less than the environment speedup, because most
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | CMake, MSVC, pybind11, doctest, pytest, Windows CI | ✅ Complete |
+| 0 | CMake, MSVC, pybind11, doctest, pytest, CI | ✅ Complete |
 | 1 | C++ simulation core, robot dynamics, LiDAR and geometry | ✅ Complete |
 | 2 | Gymnasium interface, rendering and performance measurements | ✅ Complete |
 | 3 | PPO training, tuned baseline comparison, evaluation | ✅ Complete |
@@ -194,7 +194,7 @@ python scripts/benchmark.py
 - Sensor observations and vehicle actions are idealized; sensor noise and wheel slip are not yet modeled.
 - Environments contain static obstacles; procedural maps and moving obstacles are planned.
 - No transfer to physical robot hardware has been evaluated.
-- Reproducibility has been verified on Windows with MSVC; results on other compilers may differ in the last floating-point digits.
+- Windows with MSVC is the main platform, and all published results come from it. The tests also run on Linux with GCC and Clang, including AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer; results on other compilers may differ in the last floating-point digits.
 
 ## Documentation
 

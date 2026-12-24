@@ -35,6 +35,16 @@ if(MSVC)
         /wd4324
         $<$<BOOL:${ROBOTSIM_WARNINGS_AS_ERRORS}>:/WX>
     )
+else()
+    target_compile_options(robotsim_options INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wshadow
+        -Wconversion
+        -Wsign-conversion
+        $<$<BOOL:${ROBOTSIM_WARNINGS_AS_ERRORS}>:-Werror>
+    )
 endif()
 
 # ---------------------------------------------------------------------------
