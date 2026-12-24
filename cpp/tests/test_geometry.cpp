@@ -1,9 +1,13 @@
 #include <doctest.h>
 
 #include <cmath>
+#include <cstddef>
+#include <cstring>
 #include <optional>
+#include <vector>
 
 #include "robotsim/geometry.hpp"
+#include "robotsim/rng.hpp"
 
 using robotsim::AABB;
 using robotsim::kPi;
@@ -153,4 +157,71 @@ TEST_CASE("ray_aabb") {
         REQUIRE(hit.has_value());
         CHECK(*hit == doctest::Approx(std::sqrt(2.0)).epsilon(1e-9));
     }
+}
+
+TEST_CASE("cast_rays equals ray_aabb bit for bit") {
+    robotsim::Rng rng(17);
+    const double max_range = 6.0;
+    int mismatches = 0;
+    int hits = 0;
+    int at_zero = 0;
+    int misses = 0;
+    for (int trial = 0; trial < 3000; ++trial) {
+        std::vector<AABB> boxes;
+        for (int b = 0; b < 8; ++b) {
+            const Vec2 lo{rng.uniform(-8.0, 8.0), rng.uniform(-8.0, 8.0)};
+            boxes.push_back(
+                AABB{lo, Vec2{lo.x + rng.uniform(0.1, 3.0), lo.y + rng.uniform(0.1, 3.0)}});
+        }
+        // Origins in free space, exactly on a face, and exactly on a corner.
+        Vec2 origin{rng.uniform(-8.0, 8.0), rng.uniform(-8.0, 8.0)};
+        if (trial % 4 == 1) {
+            origin.x = boxes[0].lo.x;
+        } else if (trial % 4 == 2) {
+            origin.y = boxes[0].hi.y;
+        } else if (trial % 4 == 3) {
+            origin = boxes[0].lo;
+        }
+
+        // Odd and even counts, below and above the internal block size.
+        const std::size_t count = 1 + static_cast<std::size_t>(trial % 150);
+        std::vector<double> dir_x(count);
+        std::vector<double> dir_y(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            const double angle = rng.uniform(-3.2, 3.2);
+            dir_x[i] = std::cos(angle);
+            dir_y[i] = std::sin(angle);
+            // Rays along the axes, with zeros of both signs.
+            if (i % 7 == 3) {
+                dir_x[i] = (i % 2 == 0) ? 0.0 : -0.0;
+                dir_y[i] = (trial % 2 == 0) ? 1.0 : -1.0;
+            } else if (i % 7 == 5) {
+                dir_x[i] = (trial % 2 == 0) ? 1.0 : -1.0;
+                dir_y[i] = (i % 2 == 0) ? 0.0 : -0.0;
+            }
+        }
+
+        std::vector<double> ranges(count, -1.0);
+        robotsim::cast_rays(origin, dir_x.data(), dir_y.data(), count, boxes, max_range,
+                            ranges.data());
+        for (std::size_t i = 0; i < count; ++i) {
+            double expected = max_range;
+            for (const AABB& box : boxes) {
+                const auto hit = robotsim::ray_aabb(origin, Vec2{dir_x[i], dir_y[i]}, box);
+                if (hit && *hit < expected) {
+                    expected = *hit;
+                }
+            }
+            if (std::memcmp(&ranges[i], &expected, sizeof(double)) != 0) {
+                ++mismatches;
+            }
+            hits += (expected > 0.0 && expected < max_range) ? 1 : 0;
+            at_zero += (expected == 0.0) ? 1 : 0;
+            misses += (expected == max_range) ? 1 : 0;
+        }
+    }
+    CHECK(mismatches == 0);
+    CHECK(hits > 1000);
+    CHECK(at_zero > 1000);
+    CHECK(misses > 1000);
 }

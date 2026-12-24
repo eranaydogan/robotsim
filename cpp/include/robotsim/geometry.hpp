@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace robotsim {
 
@@ -52,5 +54,11 @@ bool circle_intersects_aabb(Vec2 center, double radius, const AABB& box);
 // origin is inside the box, or std::nullopt if the ray misses.
 // Touching an edge or a corner counts as a hit.
 std::optional<double> ray_aabb(Vec2 origin, Vec2 dir, const AABB& box);
+
+// Casts `count` rays from one origin against all boxes. ranges[i] receives the
+// distance to the nearest box along (dir_x[i], dir_y[i]), but at most max_range.
+// Equal to calling ray_aabb for every ray and box, bit for bit, but faster.
+void cast_rays(Vec2 origin, const double* dir_x, const double* dir_y, std::size_t count,
+               const std::vector<AABB>& boxes, double max_range, double* ranges);
 
 }  // namespace robotsim

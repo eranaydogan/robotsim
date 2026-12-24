@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -113,17 +112,20 @@ void World::scan_lidar(double* out) const {
     const double s = std::sin(robot_.heading);
     const std::size_t beams = beam_cos_.size();
 
-    for (std::size_t i = 0; i < beams; ++i) {
-        // Rotate the robot-frame beam direction into the world frame.
-        const Vec2 dir{beam_cos_[i] * c - beam_sin_[i] * s, beam_sin_[i] * c + beam_cos_[i] * s};
-        double range = cfg_.lidar_range;
-        for (const AABB& box : obstacles_) {
-            const std::optional<double> hit = ray_aabb(origin, dir, box);
-            if (hit && *hit < range) {
-                range = *hit;
-            }
+    // Fixed-size blocks avoid an allocation for any number of beams.
+    constexpr std::size_t kBlock = 64;
+    double dir_x[kBlock];
+    double dir_y[kBlock];
+    for (std::size_t first = 0; first < beams; first += kBlock) {
+        const std::size_t n = std::min(kBlock, beams - first);
+        for (std::size_t i = 0; i < n; ++i) {
+            // Rotate the robot-frame beam direction into the world frame.
+            const double beam_c = beam_cos_[first + i];
+            const double beam_s = beam_sin_[first + i];
+            dir_x[i] = beam_c * c - beam_s * s;
+            dir_y[i] = beam_s * c + beam_c * s;
         }
-        out[i] = range;
+        cast_rays(origin, dir_x, dir_y, n, obstacles_, cfg_.lidar_range, out + first);
     }
 }
 

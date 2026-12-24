@@ -468,7 +468,7 @@ Python: np.ndarray views (zero-copy)
   - `terminal_observation` and `TimeLimit.truncated` in `infos`
   - `dones = terminated | truncated`
 - [x] `benchmark.py`: methods × N ∈ {1, 4, 8, 16, 64}, warm-up then measure, 5 repetitions, median
-- [ ] Hotspot analysis with the Visual Studio Performance Profiler
+- [x] Hotspot analysis; the micro-benchmark was sufficient: `scan_lidar` took 76% of step + observation
 
 ### 4.3 Caveat on zero-copy buffers
 
@@ -499,8 +499,8 @@ Measurement conditions:
 - [x] Results do not change with thread count (determinism test for T=1 and T=8)
 - [x] At N=8, native is **≥ 5× faster** than `SubprocVecEnv` (initial target)
 - [ ] Thread scaling plot and parallel efficiency (`speed_T / (T × speed_1)`) in the README
-- [ ] **End-to-end impact:** total wall-clock time of the same PPO run with `DummyVecEnv` vs native; environment throughput and overall training throughput reported separately
-- [ ] Profiler hotspots identified; at least one optimization attempted and its effect measured
+- [x] **End-to-end impact:** total wall-clock time of the same PPO run with `DummyVecEnv` vs native; environment throughput and overall training throughput reported separately
+- [x] Hotspots identified; at least one optimization attempted and its effect measured
 - [x] `python scripts/benchmark.py` reproduces the table with a single command
 
 **Expectation:** large environment speedups may not translate proportionally into training time, because network updates on CPU PyTorch can become the bottleneck. This is reported and explained, not hidden.

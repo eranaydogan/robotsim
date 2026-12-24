@@ -181,3 +181,23 @@ Each entry records a decision, its context and consequences.
 **Decision:** `RobotVecEnv` returns copies of the observations unless `copy_obs=False` is passed. The views exposed by `VecWorld` itself are read-only.
 
 **Consequences:** One small copy per step. `copy_obs=False` is meant for benchmarks and for code that finishes with an observation before the next step.
+
+---
+
+## D-016: Training uses one environment thread by default
+
+**Context:** With 8 environments, eight threads step the environments 1.9 times as fast as one thread in the benchmark, where steps follow each other without a pause. During PPO training the opposite was measured: 25 s of stepping with eight threads against 9 s with one, for 2,000,000 steps. Between two steps the policy network is evaluated, which takes longer than idle workers poll (D-014), so they fall asleep and have to be woken for every step.
+
+**Decision:** `RobotVecEnv` and `scripts/train.py` default to one thread. Polling for longer was rejected, because it would occupy cores that the network could use.
+
+**Consequences:** Threads pay off for large batches or a fast consumer, not for small PPO runs on the CPU. The model does not depend on the thread count.
+
+---
+
+## D-017: LiDAR rays are cast in pairs with SSE2
+
+**Context:** Scanning took 76% of the time of a step with observation: 36 beams are tested against 14 boxes, with two divisions and several unpredictable branches per test.
+
+**Decision:** `cast_rays` computes the reciprocal directions once per beam and tests two beams at a time without branches, using SSE2 intrinsics. SSE2 is part of every x64 CPU, so no compiler flags or run-time detection are needed; AVX2 would need both. Relying on automatic vectorization was rejected: the same loop was about three times as fast with Clang as with GCC at `-O2`. Beams parallel to an axis, and other architectures, use the original scalar code.
+
+**Consequences:** Results are bit-identical to the scalar version, which a test verifies against `ray_aabb`. Seeds, trained models and published evaluation results remain valid.

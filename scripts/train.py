@@ -16,6 +16,7 @@ import platform
 import subprocess
 import sys
 import time
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -146,6 +147,8 @@ def main() -> int:
         tensorboard_log=str(run_dir / "tb"),
     )
 
+    # The callback compares only the outermost wrapper, which is the timer here.
+    warnings.filterwarnings("ignore", message="Training and eval env are not of the same type")
     callback = TimedEvalCallback(
         monitor_env,
         best_model_save_path=str(run_dir),
